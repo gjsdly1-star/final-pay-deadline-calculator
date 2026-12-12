@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Final Pay Deadline Calculator — when the last paycheck is due, by state</title>
+<meta name="description" content="Free final paycheck deadline calculator for all 51 US jurisdictions: the date the last check was due after a layoff or resignation, the accrued vacation the state makes you pay, the waiting-time penalty, and the federal clocks (COBRA, 401(k), 941, W-2) that start the same day.">
+<meta property="og:title" content="Final Pay Deadline Calculator">
+<meta property="og:description" content="Last day in, the legal deadline out — 51 jurisdictions, the accrued vacation rule, the penalty that is running, and the federal deadlines.">
+<meta property="og:type" content="website">
+<style>
+:root{
+  --ink:#171a1f; --mid:#5b636e; --line:#dfe3ea; --bg:#f7f9fb; --paper:#fff;
+  --accent:#1d4e89; --accent-soft:#e8eff8; --ok:#1f6b4a; --ok-bg:#e7f2ec;
+  --soon:#8a5a12; --soon-bg:#fdf1dc; --bad:#94323a; --bad-bg:#fbeaec; --radius:10px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:1020px;margin:0 auto;padding:0 20px}
+header{border-bottom:1px solid var(--line);background:var(--paper)}
+header .wrap{padding:24px 20px 20px}
+h1{font-size:1.62rem;line-height:1.25;margin:0 0 6px;letter-spacing:-.01em}
+header p{margin:0;color:var(--mid);max-width:64ch}
+main{padding:24px 0 40px}
+h2{font-size:1rem;margin:30px 0 10px;text-transform:uppercase;letter-spacing:.03em;color:var(--mid)}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px 16px}
+label.field{display:flex;flex-direction:column;gap:4px;font-size:.78rem;color:var(--mid)}
+input,select{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);
+  border-radius:6px;padding:8px 9px;min-width:0}
+input:focus,select:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+.hint{font-size:.74rem;color:var(--mid)}
+.verdict{display:grid;grid-template-columns:minmax(220px,1fr) minmax(260px,1.2fr);gap:18px;
+  background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-top:14px}
+.due{display:flex;flex-direction:column;gap:4px}
+.due .label{font-size:.76rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mid)}
+.due .date{font-size:1.5rem;font-weight:650;letter-spacing:-.01em}
+.pill{align-self:flex-start;margin-top:4px;font-size:.8rem;padding:3px 9px;border-radius:999px;font-weight:600}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}
+.pill.soon{background:var(--soon-bg);color:var(--soon)}
+.pill.bad{background:var(--bad-bg);color:var(--bad)}
+.rule .sentence{margin:0;font-size:1rem}
+.rule .cite{margin:8px 0 0;font-size:.8rem;color:var(--mid)}
+.rule a{color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.stat{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:11px 13px;display:flex;flex-direction:column;gap:2px}
+.stat .big{font-size:1.16rem;font-weight:600;font-variant-numeric:tabular-nums}
+.stat .small{font-size:.76rem;color:var(--mid);line-height:1.35}
+.pto,.pen{margin:12px 0 0;font-size:.92rem;color:var(--mid);background:var(--paper);
+  border:1px solid var(--line);border-radius:8px;padding:11px 13px}
+.warn{margin:12px 0 0;padding:10px 12px;background:var(--soon-bg);border-left:3px solid var(--soon);border-radius:4px;font-size:.88rem}
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius)}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+table th,table td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table thead th{font-size:.74rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mid);background:#fbfcfd}
+table td{white-space:nowrap}
+table .note{white-space:normal;color:var(--mid);font-size:.82rem}
+table.states td{white-space:normal}
+table.states tr.on th,table.states tr.on td{background:var(--accent-soft)}
+table.clocks td:nth-child(2){font-variant-numeric:tabular-nums}
+.fine{font-size:.8rem;color:var(--mid);margin:10px 0 0}
+details.allstates{margin-top:26px}
+details.allstates summary{cursor:pointer;list-style:none}
+details.allstates summary::-webkit-details-marker{display:none}
+details.allstates summary h2:before{content:"▸ ";color:var(--accent)}
+details.allstates[open] summary h2:before{content:"▾ "}
+button.ghost{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:6px;
+  padding:7px 12px;font:inherit;cursor:pointer}
+button.ghost:hover{border-color:var(--accent);color:var(--accent)}
+footer{padding:26px 0 44px;color:var(--mid);font-size:.89rem}
+footer a{color:var(--accent)}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px 18px;margin:8px 0 14px;padding:0;list-style:none}
+.tools a{color:var(--ink);text-decoration:none;border-bottom:1px dotted #9aa3ae}
+.tools a:hover{color:var(--accent);border-bottom-color:var(--accent)}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.cta a{display:inline-block;padding:9px 15px;border-radius:8px;text-decoration:none;font-size:.92rem}
+.cta .pro{background:var(--accent);color:#fff}
+@media (max-width:700px){
+  .wrap{padding:0 14px}
+  .verdict{grid-template-columns:1fr}
+  .due .date{font-size:1.34rem}
+  table{font-size:.84rem}
+  table th,table td{padding:7px 7px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Final pay deadline calculator</h1>
+    <p>Give it the last day of work and how the job ended, and it gives back the date the final
+    paycheck had to be in the person's hands under that state's rule — plus the accrued vacation the
+    state makes you pay, the waiting-time penalty that has been running since, and the federal clocks
+    that start on the same day. Free, no account, all 51 jurisdictions.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="panel" aria-label="The termination">
+    <div class="grid">
+      <label class="field">State
+        <select id="state"></select>
+      </label>
+      <label class="field">How it ended
+        <select id="sep"></select>
+      </label>
+      <label class="field">Last day of work
+        <input id="lastDay" type="date">
+      </label>
+      <label class="field">Next regular payday <span class="hint">needed where the rule counts from it</span>
+        <input id="payday" type="date">
+      </label>
+      <label class="field">Pay cycle
+        <select id="freq"></select>
+      </label>
+      <label class="field">Paid on <span class="hint">leave empty if not paid yet</span>
+        <input id="paid" type="date">
+      </label>
+      <label class="field">Final wages still owed ($)
+        <input id="wages" type="number" min="0" step="50">
+      </label>
+      <label class="field">Hourly rate ($) <span class="hint">for a day-of-wages penalty</span>
+        <input id="hourly" type="number" min="0" step="0.5">
+      </label>
+      <label class="field">Hours in a paid day
+        <input id="hoursPerDay" type="number" min="1" max="24" step="0.5">
+      </label>
+      <label class="field">Accrued PTO hours
+        <input id="ptoHours" type="number" min="0" step="1">
+      </label>
+      <label class="field">PTO hourly rate ($)
+        <input id="ptoRate" type="number" min="0" step="0.5">
+      </label>
+      <label class="field">What the written policy says
+        <select id="ptoPolicy"></select>
+      </label>
+    </div>
+    <p class="fine" style="margin-top:14px">
+      <button type="button" class="ghost" id="today-btn">Today as the last day</button>
+      Nothing is sent anywhere: the whole calculation runs in this page.
+    </p>
+  </section>
+
+  <section id="result"></section>
+  <section id="clocks"></section>
+  <section id="allstates"></section>
+
+  <section>
+    <h2>How to read it</h2>
+    <p class="fine">The deadline is the date the check had to be <em>in the person's hands</em>, not the day it
+    was posted, and every date here is UTC so a browser time zone cannot move a deadline by a day. A
+    business-day rule skips weekends and the federal holidays of 2025–2027.</p>
+    <p class="fine">Two numbers are not the same thing: what has <strong>accrued</strong> (a day of wages per
+    day late, while the statute says so) and what a <strong>claim ceiling</strong> allows (damages that need
+    a finding, such as treble damages for a willful refusal). Only the first is added to the exposure;
+    the second is shown so nobody mistakes it for a running balance.</p>
+    <p class="fine">Accrued vacation follows the state's own rule: <em>must</em> be paid (it is wages),
+    <em>conditional</em> (payable unless a written policy forfeits it), or <em>policy</em> (only if the
+    employer's policy promises it). Where the state leaves it to the policy, the answer above depends on
+    the policy you selected — which is why the tool asks.</p>
+  </section>
+</main>
+
+<footer class="wrap">
+  <h2>More free tools for the same job</h2>
+  <ul class="tools">
+    <li><a href="https://exitdocket.pages.dev/final-pay-deadline-calculator">Final pay deadline — the studio version</a></li>
+    <li><a href="https://exitdocket.pages.dev/final-paycheck-laws-by-state">Final paycheck laws by state — the long version</a></li>
+  </ul>
+  <div class="cta">
+    <a class="pro" href="https://gjsdly.gumroad.com/l/exitdocket-pro">ExitDocket — every termination, the deadlines board and the CSV ($19)</a>
+  </div>
+  <p class="fine" style="margin-top:16px">MIT-licensed code. The rule table and the date arithmetic are the
+  ones <a href="https://exitdocket.pages.dev/">ExitDocket</a> runs; every row carries the agency page it was
+  read from and the date it was read. Arithmetic on a rule table is not legal advice — check the citation
+  before you rely on it.</p>
+</footer>
+
+<!--ENGINE-->
+<!--APP-->
+</body>
+</html>
